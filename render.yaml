@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: chinese-learning-app
+    runtime: python
+    buildCommand: ""
+    startCommand: python -u server.py
+    envVars:
+      - key: APP_PIN
+        value: "1234"

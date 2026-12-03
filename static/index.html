@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#dc2626" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Từ Vựng Tiếng Trung</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Màn hình nhập mã PIN -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-logo">中</div>
+      <h1>Từ Vựng Tiếng Trung</h1>
+      <p class="muted">Nhập mã PIN để truy cập dữ liệu của bạn</p>
+      <form id="login-form">
+        <input
+          id="pin-input"
+          type="password"
+          inputmode="numeric"
+          placeholder="Nhập mã PIN (mặc định: 1234)"
+          autocomplete="current-password"
+          required
+        />
+        <button type="submit" class="btn btn-primary btn-full">Mở khóa</button>
+      </form>
+      <p id="login-error" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <!-- Ứng dụng chính -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-badge">中</span>
+        <div>
+          <h1>Từ Vựng</h1>
+          <span id="word-count" class="muted small">0 từ</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-grammar" class="icon-btn" title="Cấu trúc ngữ pháp">📖 Ngữ pháp</button>
+        <button id="btn-methods" class="icon-btn" title="Phương pháp ghi nhớ">💡 Mẹo nhớ</button>
+        <button id="btn-toggle-pinyin" class="icon-btn" title="Ẩn/Hiện Pinyin">Py</button>
+        <button id="btn-toggle-meaning" class="icon-btn" title="Ẩn/Hiện Nghĩa">Nghĩa</button>
+        <button id="btn-settings" class="icon-btn" title="Cài đặt & Sao lưu">⚙️</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Thanh danh mục HSK 1-4 dễ truy cập -->
+      <nav id="category-tabs" class="category-tabs" aria-label="Danh mục HSK"></nav>
+
+      <!-- Thanh tìm kiếm & lọc -->
+      <section class="search-bar">
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Tìm tiếng Trung, Pinyin, tiếng Việt hoặc tiếng Anh..."
+        />
+        <select id="tag-filter" aria-label="Lọc theo chuyên ngành hoặc chủ đề">
+          <option value="">Tất cả chuyên ngành</option>
+        </select>
+      </section>
+
+      <!-- Danh sách từ vựng -->
+      <section id="vocab-list" class="vocab-list"></section>
+      <div id="load-more-wrap" class="load-more-wrap hidden">
+        <button id="btn-load-more" class="btn btn-secondary">Xem thêm từ vựng</button>
+      </div>
+      <div id="empty-state" class="empty-state hidden">
+        <p>Chưa có từ vựng nào phù hợp.</p>
+        <button id="btn-empty-add" class="btn btn-primary">+ Thêm từ mới</button>
+      </div>
+    </main>
+
+    <!-- Nút thêm nổi (FAB) tiện bấm trên điện thoại -->
+    <button id="btn-add-fab" class="fab" aria-label="Thêm từ mới">+</button>
+  </div>
+
+  <!-- Modal Thêm / Sửa từ vựng -->
+  <div id="vocab-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="vocab-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="vocab-modal-title">Thêm từ vựng</h2>
+        <button class="close-btn" data-close="vocab-modal">&times;</button>
+      </div>
+      <form id="vocab-form">
+        <input type="hidden" id="vocab-id" />
+        <div class="form-group">
+          <label for="field-hanzi">Hán tự <span class="req">*</span></label>
+          <input id="field-hanzi" type="text" placeholder="Ví dụ: 学习" required />
+        </div>
+        <div class="form-group">
+          <label for="field-pinyin">Pinyin <span class="req">*</span></label>
+          <input id="field-pinyin" type="text" placeholder="Ví dụ: xué xí" required />
+        </div>
+        <div class="form-group">
+          <label for="field-meaning">Nghĩa tiếng Việt <span class="req">*</span></label>
+          <input id="field-meaning" type="text" placeholder="Ví dụ: Học tập" required />
+        </div>
+        <div class="form-group">
+          <label for="field-meaning-en">Nghĩa tiếng Anh</label>
+          <input id="field-meaning-en" type="text" placeholder="Ví dụ: to study; to learn" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="field-tag">Chủ đề / HSK</label>
+            <input id="field-tag" type="text" placeholder="HSK1, Giao tiếp..." list="tag-suggestions" />
+            <datalist id="tag-suggestions"></datalist>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="field-example">Câu ví dụ</label>
+          <textarea id="field-example" rows="2" placeholder="Ví dụ: 我每天学习中文。"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="field-note">Ghi chú</label>
+          <input id="field-note" type="text" placeholder="Loại từ, mẹo nhớ..." />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-delete-vocab" class="btn btn-danger hidden">Xóa</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="vocab-modal">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu lại</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Cài đặt / Backup / Đổi PIN -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="settings-modal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Cài đặt & Dữ liệu</h2>
+        <button class="close-btn" data-close="settings-modal">&times;</button>
+      </div>
+      <div class="settings-section">
+        <h3>Sao lưu & Khôi phục</h3>
+        <div class="settings-actions">
+          <button id="btn-export" class="btn btn-secondary">Xuất file JSON</button>
+          <label class="btn btn-secondary file-label">
+            Nhập file JSON
+            <input id="import-file" type="file" accept=".json,application/json" hidden />
+          </label>
+        </div>
+      </div>
+      <div class="settings-section" id="pin-section">
+        <h3>Đổi mã PIN bảo vệ</h3>
+        <form id="pin-change-form" class="inline-form">
+          <input id="new-pin-input" type="password" inputmode="numeric" minlength="4" placeholder="Mã PIN mới (>= 4 ký tự)" required />
+          <button type="submit" class="btn btn-primary">Đổi PIN</button>
+        </form>
+      </div>
+      <div class="settings-section" id="logout-section">
+        <button id="btn-logout" class="btn btn-ghost btn-full">Khóa ứng dụng (Đăng xuất)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Cấu trúc Ngữ pháp -->
+  <div id="grammar-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="grammar-modal"></div>
+    <div class="modal-content modal-wide">
+      <div class="modal-header">
+        <h2>📖 Cấu trúc Ngữ pháp Cốt lõi</h2>
+        <button class="close-btn" data-close="grammar-modal">&times;</button>
+      </div>
+      <div class="methods-list">
+        <div class="method-card">
+          <h3>1. Câu so sánh (比较句)</h3>
+          <p>Dùng để so sánh hơn, kém, bằng hoặc nhất giữa hai đối tượng A và B.</p>
+          <ul>
+            <li><strong>So sánh hơn:</strong> <code>A + 比 + B + Tính từ (+ Mức độ)</code><br/>
+              Ví dụ: <b>他比我高。</b> (Tā bǐ wǒ gāo — Anh ấy cao hơn tôi.)<br/>
+              <b>今天比昨天热一点儿。</b> (Hôm nay nóng hơn hôm qua một chút.)</li>
+            <li><strong>So sánh kém:</strong> <code>A + 没有 + B + (那么) + Tính từ</code><br/>
+              Ví dụ: <b>今天没有昨天冷。</b> (Jīntiān méiyǒu zuótiān lěng — Hôm nay không lạnh bằng hôm qua.)</li>
+            <li><strong>So sánh bằng:</strong> <code>A + 跟/和 + B + 一样 (+ Tính từ)</code><br/>
+              Ví dụ: <b>他和爸爸一样高。</b> (Anh ấy cao bằng bố.)</li>
+            <li><strong>So sánh nhất:</strong> <code>最 + Tính từ</code><br/>
+              Ví dụ: <b>这里的咖啡最好喝。</b> (Cà phê ở đây ngon nhất.)</li>
+          </ul>
+        </div>
+
+        <div class="method-card">
+          <h3>2. Ngày – Tháng – Năm – Thứ – Giờ (日期与时间)</h3>
+          <p><strong>Quy tắc vàng:</strong> Luôn xếp từ <b>LỚN → NHỎ</b> (ngược lại với tiếng Việt).</p>
+          <ul>
+            <li><strong>Thứ tự chuẩn:</strong> <code>Năm (年) → Tháng (月) → Ngày (日/号) → Thứ (星期) → Buổi → Giờ (点) → Phút (分)</code></li>
+            <li><strong>Cách đọc Năm:</strong> Đọc từng chữ số + 年. Vd: <b>2026年</b> (èr líng èr liù nián).</li>
+            <li><strong>Tháng & Ngày:</strong> Số + 月 (tháng), Số + 号/日 (ngày). Vd: <b>12月3号</b> (ngày 3 tháng 12).</li>
+            <li><strong>Thứ:</strong> <code>星期 + 1..6</code> (Thứ 2 → Thứ 7). Chủ nhật là <b>星期日 / 星期天</b>.</li>
+            <li><strong>Ví dụ hoàn chỉnh:</strong><br/>
+              <b>2026年12月3日 星期四 上午9点30分</b><br/>
+              (9 giờ 30 phút sáng thứ Năm, ngày 3 tháng 12 năm 2026.)</li>
+          </ul>
+        </div>
+
+        <div class="method-card">
+          <h3>3. Trật tự từ trong 1 câu hoàn chỉnh (语序)</h3>
+          <p><strong>Công thức chuẩn:</strong> <code>Chủ ngữ (S) + [Thời gian] + [Địa điểm] + [Cách thức/Trạng từ] + Động từ (V) + Tân ngữ (O)</code></p>
+          <ul>
+            <li><strong>Lưu ý 1 (Địa điểm):</strong> <code>在 + Nơi chốn</code> luôn đứng <b>TRƯỚC Động từ</b> (khác tiếng Việt đặt cuối câu).</li>
+            <li><strong>Lưu ý 2 (Thời gian):</strong> Đứng trước hoặc ngay sau Chủ ngữ, không đặt cuối câu.</li>
+            <li><strong>Lưu ý 3 (Định ngữ + 的):</strong> Thành phần bổ nghĩa luôn đứng <b>TRƯỚC</b> danh từ.<br/>
+              Vd: <b>我昨天买的书</b> (Cuốn sách mà tôi mua hôm qua).</li>
+            <li><strong>Ví dụ ghép câu hoàn chỉnh từng bước:</strong><br/>
+              <code>我</code> (Tôi) + <code>明天</code> (ngày mai) + <code>在图书馆</code> (ở thư viện) + <code>认真地</code> (chăm chỉ) + <code>学习</code> (học) + <code>汉语</code> (tiếng Trung)<br/>
+              → <b>我明天在图书馆认真地学习汉语。</b><br/>
+              (Wǒ míngtiān zài túshūguǎn rènzhēn de xuéxí Hànyǔ — Ngày mai tôi chăm chỉ học tiếng Trung ở thư viện.)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Phương pháp ghi nhớ & Ví dụ liên tưởng -->
+  <div id="methods-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="methods-modal"></div>
+    <div class="modal-content modal-wide">
+      <div class="modal-header">
+        <h2>💡 Phương pháp ghi nhớ & Liên tưởng</h2>
+        <button class="close-btn" data-close="methods-modal">&times;</button>
+      </div>
+      <div class="methods-list">
+        <div class="method-card">
+          <h3>1. Chiết tự theo bộ thủ & hình ảnh</h3>
+          <p>Tách chữ Hán thành các bộ nhỏ mang ý nghĩa để kể thành một câu chuyện ngắn.</p>
+          <ul>
+            <li><strong>好 (hǎo - tốt):</strong> Bộ <b>女 (nữ/mẹ)</b> + <b>子 (tử/con)</b> → Mẹ ôm con là điều tốt đẹp nhất.</li>
+            <li><strong>休 (xiū - nghỉ ngơi):</strong> Bộ <b>亻 (người)</b> + <b>木 (cây)</b> → Người tựa vào gốc cây nghỉ mát.</li>
+            <li><strong>姓 (xìng - họ):</strong> Bộ <b>女 (nữ)</b> + <b>生 (sinh)</b> → Thời mẫu hệ, con sinh ra mang họ mẹ.</li>
+          </ul>
+        </div>
+        <div class="method-card">
+          <h3>2. Liên tưởng qua âm Hán-Việt (cực mạnh cho từ chuyên ngành)</h3>
+          <p>Khoảng 60–70% từ ghép chuyên ngành tiếng Trung tương ứng trực tiếp với âm Hán-Việt.</p>
+          <ul>
+            <li><strong>物流 (wùliú):</strong> Vật lưu → Dòng lưu chuyển hàng hóa = <em>Logistics</em>.</li>
+            <li><strong>技术 (jìshù):</strong> Kỹ thuật → <b>技</b> có bộ Tài 扌 (bàn tay khéo léo).</li>
+            <li><strong>免疫 (miǎnyì):</strong> Miễn dịch → <b>免</b> (tránh) + <b>疫</b> (dịch bệnh).</li>
+            <li><strong>政策 (zhèngcè):</strong> Chính sách → <b>策</b> có bộ Trúc ⺮ (xưa viết kế sách lên thẻ tre).</li>
+          </ul>
+        </div>
+        <div class="method-card">
+          <h3>3. Liên tưởng âm thanh & ngữ cảnh ngược</h3>
+          <p>Ghép phát âm Pinyin với âm thanh quen thuộc hoặc điểm đặc biệt dễ nhầm.</p>
+          <ul>
+            <li><strong>基因 (jīyīn):</strong> Nghe gần giống <em>"gi-in" (Gene)</em> trong tiếng Anh.</li>
+            <li><strong>打折 (dǎzhé - giảm giá):</strong> <em>打八折</em> không phải giảm 80%, mà là <b>bẻ giá xuống còn 80%</b> (tức giảm 20%).</li>
+          </ul>
+        </div>
+        <div class="method-card">
+          <h3>4. Ôn tập chủ động ngay trên app</h3>
+          <p>Bấm nút <b>Py</b> hoặc <b>Nghĩa</b> trên thanh công cụ để làm mờ đáp án, tự nhẩm nghĩa và bấm nghe <b>🔊</b> để kiểm tra lại phát âm.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
