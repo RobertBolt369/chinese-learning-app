@@ -1,3 +1,13 @@
+---
+title: Chinese Learning App
+emoji: 🇨🇳
+colorFrom: red
+colorTo: slate
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # App Học Tiếng Trung — Quản Lý Từ Vựng (Local & Public)
 
 Ứng dụng quản lý từ vựng tiếng Trung gọn nhẹ, đồng bộ trực tiếp giữa **máy tính** và **điện thoại** (hỗ trợ truy cập từ mọi mạng Internet).
